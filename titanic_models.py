@@ -1,5 +1,8 @@
 import pandas as pd
 from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
+from sklearn.metrics import confusion_matrix, accuracy_score
 import logging
 
 # Usar o logger raiz (configurado pelo script principal)
@@ -63,7 +66,6 @@ def prepare_features(df):
 
     return X
 
-
 def prepare_dataset(df):
     # Preparar features
     X = prepare_features(df)
@@ -72,4 +74,62 @@ def prepare_dataset(df):
     y = df['Survived']
 
     return X, y
+
+def train_random_forest(X_train, y_train, X_test=None, y_test=None):
+
+    model = RandomForestClassifier(
+        n_estimators=200,  # número de árvores (comece entre 100–300)
+        max_depth=400,  # deixe crescer naturalmente ou limite se houver overfitting
+        min_samples_split=10,  # para evitar overfitting
+        min_samples_leaf=5,  # idem
+        # class_weight='balanced',  # importante se sua target estiver desbalanceada
+        random_state=42,
+        n_jobs=-1  # usa todos os núcleos da sua CPU
+    )
+    model.fit(X_train, y_train)
+
+    if X_test is not None and y_test is not None:
+        y_pred = model.predict(X_test)
+        y_pred_train = model.predict(X_train)
+
+        logger.info("Random Forest Model")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Acc_test: {accuracy_score(y_test, y_pred):.4f}")
+        logger.info(f"Confusion Matrix:\n {confusion_matrix(y_test, y_pred)}")
+
+        return model, y_pred
+    else:
+        y_pred_train = model.predict(X_train)
+        logger.info("Random Forest Model (trained on full data)")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+
+        return model
+
+def train_mlp_classifier(X_train, y_train, X_test=None, y_test=None):
+    model = MLPClassifier(
+        hidden_layer_sizes=(64, 32),  # duas camadas: 64 neurônios, depois 32
+        activation='relu',
+        solver='adam',
+        alpha=0.001,  # regularização L2 (evita overfitting)
+        max_iter=300,
+        random_state=42
+    )
+    model.fit(X_train, y_train)
+
+    if X_test is not None and y_test is not None:
+        y_pred = model.predict(X_test)
+        y_pred_train = model.predict(X_train)
+
+        logger.info("MLP Model")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Acc_test: {accuracy_score(y_test, y_pred):.4f}")
+        logger.info(f"Confusion Matrix:\n {confusion_matrix(y_test, y_pred)}")
+
+        return model, y_pred
+    else:
+        y_pred_train = model.predict(X_train)
+        logger.info("MLP Model (trained on full data)")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+
+        return model
 

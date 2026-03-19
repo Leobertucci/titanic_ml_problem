@@ -2,12 +2,12 @@ import pandas as pd
 from sklearn.neural_network import MLPClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score
-from pre_processing import prepare_dataset
+from titanic_models import prepare_dataset
 from logger_training import setup_logger
 
 logger = setup_logger("mlp_analysis")
 
-df = pd.read_csv('input/train.csv')
+df = pd.read_csv('../input/train.csv')
 X, y = prepare_dataset(df.copy())
 
 X_train, X_test, y_train, y_test = train_test_split(X, y, shuffle=False, test_size=0.2)
