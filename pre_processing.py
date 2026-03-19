@@ -1,11 +1,9 @@
 import pandas as pd
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.neural_network import MLPClassifier
-from sklearn.metrics import classification_report, confusion_matrix, accuracy_score
 from sklearn.preprocessing import LabelEncoder
-from logger_training import setup_logger
+import logging
 
-logger = setup_logger("titanic_ml")
+# Usar o logger raiz (configurado pelo script principal)
+logger = logging.getLogger()
 
 def prepare_features(df):
     """
@@ -61,7 +59,7 @@ def prepare_features(df):
 
     logger.info(f"Features preparadas - Shape: {X.shape}")
     logger.info(f"Colunas finais: {list(X.columns)}")
-    logger.info(f"Tipos de dados:\n{X.dtypes}")
+    # logger.info(f"Tipos de dados:\n{X.dtypes}")
 
     return X
 
@@ -75,27 +73,3 @@ def prepare_dataset(df):
 
     return X, y
 
-def train_random_forest(X_train, X_test, y_train, y_test):
-
-    # class_weights = {0: np.float64(0.5), 1: np.float64(4), 2: np.float64(4)}
-    # logger.info(f'class_weights: {class_weights}')
-
-    model = RandomForestClassifier(
-        n_estimators=200,  # número de árvores (comece entre 100–300)
-        max_depth=400,  # deixe crescer naturalmente ou limite se houver overfitting
-        min_samples_split=10,  # para evitar overfitting
-        min_samples_leaf=5,  # idem
-        # class_weight='balanced',  # importante se sua target estiver desbalanceada
-        random_state=42,
-        n_jobs=-1  # usa todos os núcleos da sua CPU
-    )
-    model.fit(X_train, y_train)
-    y_pred = model.predict(X_test)
-    y_pred_train = model.predict(X_train)
-
-    logger.info("Random Forest Model")
-    logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
-    logger.info(f"Acc_test: {accuracy_score(y_test, y_pred):.4f}")
-    logger.info(f"Confusion Matrix:\n {confusion_matrix(y_test, y_pred)}")
-
-    return model, y_pred
