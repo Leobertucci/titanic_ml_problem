@@ -2,7 +2,7 @@ import sys
 from datetime import datetime
 import pandas as pd
 from sklearn.model_selection import train_test_split
-from titanic_models import prepare_features, prepare_dataset, train_random_forest, train_mlp_classifier
+from titanic_models import prepare_features, prepare_dataset, train_random_forest, train_mlp_classifier, train_knn, save_training_data
 from logger_training import setup_logger
 
 def main(model="random_forest", train_mode="test"):
@@ -20,6 +20,8 @@ def main(model="random_forest", train_mode="test"):
             model_rf, y_pred1 = train_random_forest(X_train, y_train, X_test, y_test)
         elif model == "mlp":
             model_rf, y_pred1 = train_mlp_classifier(X_train, y_train, X_test, y_test)
+        elif model == "knn":
+            model_rf, y_pred1 = train_knn(X_train, y_train, X_test, y_test)
         else:
             logger.info("Modelo incorreto")
             sys.exit()
@@ -31,11 +33,17 @@ def main(model="random_forest", train_mode="test"):
             model_rf = train_random_forest(X, y)
         elif model == "mlp":
             model_rf = train_mlp_classifier(X, y)
+        elif model == "knn":
+            model_rf = train_knn(X, y)
         else:
             logger.info("Modelo incorreto")
             sys.exit()
 
         logger.info("Modelo treinado com sucesso!")
+
+        # Gerar predições no conjunto de treinamento para salvar
+        y_pred_train = model_rf.predict(X)
+        save_training_data(X, y, y_pred_train, model, df['PassengerId'].reset_index(drop=True))
 
         logger.info("Aplicando modelo no test.csv...")
 

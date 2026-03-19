@@ -2,6 +2,7 @@ import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.neural_network import MLPClassifier
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import confusion_matrix, accuracy_score
 import logging
 
@@ -102,6 +103,7 @@ def train_random_forest(X_train, y_train, X_test=None, y_test=None):
         y_pred_train = model.predict(X_train)
         logger.info("Random Forest Model (trained on full data)")
         logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Confusion Matrix Train:\n {confusion_matrix(y_train, y_pred_train)}")
 
         return model
 
@@ -130,6 +132,61 @@ def train_mlp_classifier(X_train, y_train, X_test=None, y_test=None):
         y_pred_train = model.predict(X_train)
         logger.info("MLP Model (trained on full data)")
         logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Confusion Matrix Train:\n {confusion_matrix(y_train, y_pred_train)}")
 
         return model
 
+def train_knn(X_train, y_train, X_test=None, y_test=None):
+    model = KNeighborsClassifier(
+        n_neighbors=15,  # número de vizinhos
+        metric='manhattan',  # distância euclidiana
+        n_jobs=-1  # usa todos os núcleos da CPU
+    )
+    model.fit(X_train, y_train)
+
+    if X_test is not None and y_test is not None:
+        y_pred = model.predict(X_test)
+        y_pred_train = model.predict(X_train)
+
+        logger.info("KNN Model")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Acc_test: {accuracy_score(y_test, y_pred):.4f}")
+        logger.info(f"Confusion Matrix:\n {confusion_matrix(y_test, y_pred)}")
+
+        return model, y_pred
+    else:
+        y_pred_train = model.predict(X_train)
+        logger.info("KNN Model (trained on full data)")
+        logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
+        logger.info(f"Confusion Matrix Train:\n {confusion_matrix(y_train, y_pred_train)}")
+
+        return model
+
+def save_training_data(X_train, y_train, y_pred_train, model_name, passenger_id=None):
+    """
+    Salva os dados de treinamento (features, predições e target) em um CSV para análise
+
+    Args:
+        X_train: DataFrame com as features de treinamento
+        y_train: Series com o target original
+        y_pred_train: Array com as predições do modelo
+        model_name: Nome do modelo (para nomear o arquivo)
+        passenger_id: Series ou array com PassengerId (opcional)
+    """
+    # Criar DataFrame com as features
+    train_data = X_train.copy()
+
+    # Adicionar PassengerId como primeira coluna se fornecido
+    if passenger_id is not None:
+        train_data.insert(0, 'PassengerId', passenger_id)
+
+    # Adicionar as colunas de predição e target original
+    train_data['survived'] = y_train.values
+    train_data[f'y_pred_{model_name}'] = y_pred_train
+
+    # Salvar como CSV em data_analyses
+    output_path = f'data_analyses/{model_name}_train.csv'
+    train_data.to_csv(output_path, index=False)
+
+    logger.info(f"Dados de treinamento salvos em {output_path}")
+    logger.info(f"Shape: {train_data.shape}")
