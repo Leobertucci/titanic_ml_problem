@@ -93,6 +93,16 @@ configs = [
         "metric": "manhattan",
     },
     {
+        "name": "K=7 com manhattan",
+        "n_neighbors": 8,
+        "metric": "manhattan",
+    },
+    {
+        "name": "K=7 com manhattan",
+        "n_neighbors": 9,
+        "metric": "manhattan",
+    },
+    {
         "name": "K=15 com manhattan",
         "n_neighbors": 15,
         "metric": "manhattan",

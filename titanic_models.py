@@ -14,7 +14,8 @@ def prepare_features(df):
     Prepara apenas as features (X) do dataset, sem a variável target.
 
     Tratamentos realizados:
-    - Remove colunas não numéricas e irrelevantes (PassengerId, Name, Ticket, Cabin)
+    - Remove colunas não numéricas e irrelevantes (PassengerId, Name, Ticket)
+    - Processa Cabin: extrai primeira letra e codifica numericamente
     - Codifica variáveis categóricas: Sex (LabelEncoder), Embarked (One Hot Encoding)
     - Preenche valores ausentes (NaN) com a mediana
 
@@ -32,15 +33,27 @@ def prepare_features(df):
         X = X.drop(columns=['Survived'])
 
     # 1. Remover colunas não numéricas e irrelevantes
-    # PassengerId não é útil para predição
-    # Name, Ticket, Cabin são strings ou sem padrão claro
-    columns_to_drop = ['PassengerId', 'Name', 'Ticket', 'Cabin']
+    columns_to_drop = ['PassengerId', 'Name', 'Ticket']
     # Só remover se existirem
     columns_to_drop = [col for col in columns_to_drop if col in X.columns]
     if columns_to_drop:
         X = X.drop(columns=columns_to_drop)
 
-    # 2. Codificar variáveis categóricas
+    # Removendo umas colunas para teste de relevância
+    # X = X.drop(columns=['Cabin'])
+    # X = X.drop(columns=['SibSp', 'Parch', 'Embarked'])
+
+    # 2. Processar Cabin: extrair primeira letra
+    if 'Cabin' in X.columns:
+        # Extrair primeira letra, preenchendo NaN com uma categoria especial
+        X['Cabin'] = X['Cabin'].fillna('U')  # U para Unknown
+        X['Cabin'] = X['Cabin'].str[0]  # Pega primeira letra
+
+        # Codificar as letras para números
+        le_cabin = LabelEncoder()
+        X['Cabin'] = le_cabin.fit_transform(X['Cabin'])
+
+    # 3. Codificar variáveis categóricas
     # Sex: male/female -> 0/1 (mantém LabelEncoder pois é binária)
     le_sex = LabelEncoder()
     X['Sex'] = le_sex.fit_transform(X['Sex'])
@@ -54,12 +67,15 @@ def prepare_features(df):
     X = X.drop(columns=['Embarked'])
     X = pd.concat([X, embarked_dummies], axis=1)
 
-    # 3. Preencher valores ausentes (NaN)
+    # 4. Preencher valores ausentes (NaN)
     # Age tem alguns valores faltantes - usar a mediana
     X['Age'] = X['Age'].fillna(X['Age'].median())
 
     # Verificar se há outros NaN
     X = X.fillna(X.median(numeric_only=True))
+
+    # Teste usando poucas colunas
+    # X = X[['Sex', 'Fare', 'Pclass', 'Cabin', 'Age']]
 
     logger.info(f"Features preparadas - Shape: {X.shape}")
     logger.info(f"Colunas finais: {list(X.columns)}")
@@ -83,11 +99,13 @@ def train_random_forest(X_train, y_train, X_test=None, y_test=None):
         max_depth=400,  # deixe crescer naturalmente ou limite se houver overfitting
         min_samples_split=10,  # para evitar overfitting
         min_samples_leaf=5,  # idem
+        max_features=5, # padrão sqrt
         # class_weight='balanced',  # importante se sua target estiver desbalanceada
         random_state=42,
         n_jobs=-1  # usa todos os núcleos da sua CPU
     )
     model.fit(X_train, y_train)
+    logger.info(f"feature_importances_:{model.feature_importances_}")
 
     if X_test is not None and y_test is not None:
         y_pred = model.predict(X_test)
@@ -137,9 +155,11 @@ def train_mlp_classifier(X_train, y_train, X_test=None, y_test=None):
         return model
 
 def train_knn(X_train, y_train, X_test=None, y_test=None):
+    n_neighbors = 15
+    metric = 'manhattan'
     model = KNeighborsClassifier(
-        n_neighbors=15,  # número de vizinhos
-        metric='manhattan',  # distância euclidiana
+        n_neighbors=n_neighbors,  # número de vizinhos
+        metric=metric,
         n_jobs=-1  # usa todos os núcleos da CPU
     )
     model.fit(X_train, y_train)
@@ -148,7 +168,7 @@ def train_knn(X_train, y_train, X_test=None, y_test=None):
         y_pred = model.predict(X_test)
         y_pred_train = model.predict(X_train)
 
-        logger.info("KNN Model")
+        logger.info(f"KNN Model - n_neighbors={n_neighbors} - metric={metric}")
         logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
         logger.info(f"Acc_test: {accuracy_score(y_test, y_pred):.4f}")
         logger.info(f"Confusion Matrix:\n {confusion_matrix(y_test, y_pred)}")
@@ -156,7 +176,7 @@ def train_knn(X_train, y_train, X_test=None, y_test=None):
         return model, y_pred
     else:
         y_pred_train = model.predict(X_train)
-        logger.info("KNN Model (trained on full data)")
+        logger.info(f"KNN Model - n_neighbors={n_neighbors} - metric={metric} (trained on full data)")
         logger.info(f"Acc_train: {accuracy_score(y_train, y_pred_train):.4f}")
         logger.info(f"Confusion Matrix Train:\n {confusion_matrix(y_train, y_pred_train)}")
 

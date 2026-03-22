@@ -41,7 +41,7 @@ def main(model="random_forest", train_mode="test"):
 
         logger.info("Modelo treinado com sucesso!")
 
-        # Gerar predições no conjunto de treinamento para salvar
+        # Gerar predições no conjunto de treinamento para salvar para análise
         y_pred_train = model_rf.predict(X)
         save_training_data(X, y, y_pred_train, model, df['PassengerId'].reset_index(drop=True))
 
